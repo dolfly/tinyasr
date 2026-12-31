@@ -140,3 +140,12 @@ vs the reference sentence. 6-clip sample:
 The short clip is exact; the long clip's error is concentrated in the proper
 noun “阿尔芒·范思哲” and punctuation splits — expected for a ~36 MiB int4 model.
 (DO-777 reported tinyasr at ~2.85 % CER on its own clip selection.)
+
+## Fork 发版与上游同步
+
+本仓库是 `dkaraush/tinyasr` 的 fork：`main` 为上游镜像，`dev` 为 fix + release 线，
+版本号取 `v<上游版本>-fix.N`（首个 `v0.1.0-fix.1`）。CI/镜像/release 流水线与上游
+同步做法见：
+
+- [`docs/releasing.md`](../docs/releasing.md) — `-fix.N` 发版四步与流水线体检
+- [`docs/upstream-sync.md`](../docs/upstream-sync.md) — 上游 → `main` 同步做法与对齐 sha 记录
