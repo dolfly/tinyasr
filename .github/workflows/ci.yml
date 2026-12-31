@@ -47,7 +47,7 @@ jobs:
         working-directory: server
         env:
           TINYASR_LIB_DIR: ${{ github.workspace }}/target/release
-        run: cargo clippy --offline --locked --all-targets
+        run: cargo clippy --offline --locked --all-targets -- -D warnings
 
       - name: cargo test (server)
         working-directory: server

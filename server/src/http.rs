@@ -12,6 +12,11 @@ use serde::Serialize;
 use crate::engine::{Engine, EngineError};
 use crate::multipart;
 
+/// The only model this single-engine service serves. `model` must equal this
+/// value; anything else is `404 model_not_found`. When `model` is absent the
+/// service name below is used as the fallback.
+const MODEL_NAME: &str = "tinyasr";
+
 #[derive(Clone)]
 pub struct AppState {
     pub engine: Arc<Engine>,
@@ -74,7 +79,12 @@ async fn transcribe(State(state): State<AppState>, headers: HeaderMap, body: Byt
     let response_format = multipart::field_text(&fields, "response_format")
         .unwrap_or("json")
         .to_lowercase();
-    // `model` is accepted for OpenAI compatibility but unused (single engine).
+    // `model` is required by OpenAI; this service only knows one name. A
+    // missing/empty `model` falls back to the service name, anything else is
+    // rejected as `model_not_found` (no longer silently accepted).
+    if let Err(name) = check_model(&fields) {
+        return model_not_found(&name);
+    }
 
     let pcm = match crate::audio::decode_audio(&file) {
         Ok(p) => p,
@@ -139,4 +149,78 @@ fn error(status: StatusCode, etype: &str, message: &str) -> Response {
         })),
     )
         .into_response()
+}
+
+/// OpenAI-style `model_not_found` response for an unknown `model` value.
+fn model_not_found(model: &str) -> Response {
+    (
+        StatusCode::NOT_FOUND,
+        Json(serde_json::json!({
+            "error": {
+                "message": format!("The model '{model}' does not exist or you do not have access to it."),
+                "type": "invalid_request_error",
+                "param": "model",
+                "code": "model_not_found"
+            }
+        })),
+    )
+        .into_response()
+}
+
+/// Validate the multipart `model` field. Missing/empty falls back to the
+/// service name; anything else must equal [`MODEL_NAME`], otherwise the
+/// offending value is returned for a 404.
+fn check_model(fields: &[multipart::Field]) -> Result<(), String> {
+    let model = multipart::field_text(fields, "model")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(MODEL_NAME);
+    if model == MODEL_NAME {
+        Ok(())
+    } else {
+        Err(model.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::multipart::Field;
+
+    fn field(name: &str, value: &str) -> Field {
+        Field {
+            name: name.to_string(),
+            filename: None,
+            value: value.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn missing_model_falls_back_to_service_name() {
+        assert_eq!(check_model(&[]), Ok(()));
+    }
+
+    #[test]
+    fn empty_model_falls_back_to_service_name() {
+        assert_eq!(check_model(&[field("model", "  ")]), Ok(()));
+    }
+
+    #[test]
+    fn service_name_model_is_accepted() {
+        assert_eq!(check_model(&[field("model", "tinyasr")]), Ok(()));
+        // Surrounding whitespace is tolerated.
+        assert_eq!(check_model(&[field("model", "  tinyasr  ")]), Ok(()));
+    }
+
+    #[test]
+    fn unknown_model_is_rejected() {
+        assert_eq!(
+            check_model(&[field("model", "nonexistent")]),
+            Err("nonexistent".to_string())
+        );
+        assert_eq!(
+            check_model(&[field("model", "tinyasr-server")]),
+            Err("tinyasr-server".to_string())
+        );
+    }
 }

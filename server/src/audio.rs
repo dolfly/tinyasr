@@ -113,14 +113,14 @@ fn decode_pcm(data: &[u8], bits: u16) -> Result<Vec<f32>, String> {
         8 => Ok(data.iter().map(|&b| (b as f32 - 128.0) / 128.0).collect()),
         16 => {
             let mut out = Vec::with_capacity(data.len() / 2);
-            for c in data.chunks_exact(2) {
+            for c in data.as_chunks::<2>().0 {
                 out.push(i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0);
             }
             Ok(out)
         }
         24 => {
             let mut out = Vec::with_capacity(data.len() / 3);
-            for c in data.chunks_exact(3) {
+            for c in data.as_chunks::<3>().0 {
                 let v = (c[0] as i32) | ((c[1] as i32) << 8) | ((c[2] as i32) << 16);
                 // Sign-extend from 24 bits.
                 let v = (v << 8) >> 8;
@@ -130,7 +130,7 @@ fn decode_pcm(data: &[u8], bits: u16) -> Result<Vec<f32>, String> {
         }
         32 => {
             let mut out = Vec::with_capacity(data.len() / 4);
-            for c in data.chunks_exact(4) {
+            for c in data.as_chunks::<4>().0 {
                 out.push(i32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f32 / 2_147_483_648.0);
             }
             Ok(out)
@@ -143,14 +143,14 @@ fn decode_float(data: &[u8], bits: u16) -> Result<Vec<f32>, String> {
     match bits {
         32 => {
             let mut out = Vec::with_capacity(data.len() / 4);
-            for c in data.chunks_exact(4) {
+            for c in data.as_chunks::<4>().0 {
                 out.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
             }
             Ok(out)
         }
         64 => {
             let mut out = Vec::with_capacity(data.len() / 8);
-            for c in data.chunks_exact(8) {
+            for c in data.as_chunks::<8>().0 {
                 out.push(
                     f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]) as f32,
                 );
@@ -251,7 +251,7 @@ pub fn decode_via_ffmpeg(bytes: &[u8]) -> Result<Vec<f32>, String> {
     }
 
     let mut pcm = Vec::with_capacity(out.len() / 2);
-    for c in out.chunks_exact(2) {
+    for c in out.as_chunks::<2>().0 {
         pcm.push(i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0);
     }
     Ok(pcm)
