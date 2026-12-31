@@ -1,0 +1,56 @@
+# Fork CI — tests and lint for the fork-specific `server/` crate.
+#
+# This workflow is a no-op in the upstream repository
+# (`github.repository == 'dkaraush/tinyasr'`), where the `server/` directory
+# does not exist. It runs on every pull request and on pushes to `dev`.
+#
+# The root crate (upstream tinyasr) is built once with `--features c-api` to
+# produce `libtinyasr.a`, which `server/` links against (see server/build.rs).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Gate: fork-only (server/ is a fork addition).
+    if: github.repository != 'dkaraush/tinyasr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Build libtinyasr.a (root crate, c-api)
+        run: cargo build --release --features c-api
+
+      - name: cargo fmt --check (server)
+        working-directory: server
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy (server)
+        working-directory: server
+        env:
+          TINYASR_LIB_DIR: ${{ github.workspace }}/target/release
+        run: cargo clippy --offline --locked --all-targets
+
+      - name: cargo test (server)
+        working-directory: server
+        env:
+          TINYASR_LIB_DIR: ${{ github.workspace }}/target/release
+        run: cargo test --offline --locked
