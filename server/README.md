@@ -22,7 +22,7 @@ at startup; the process exits non-zero if they fail to load).
 | field             | required | meaning |
 |-------------------|----------|---------|
 | `file`            | yes      | audio file (WAV, mp3, ogg, flac, m4a, …) |
-| `model`           | no       | accepted for OpenAI compatibility, ignored (single engine) |
+| `model`           | no       | must be `tinyasr` (the service name) if present; any other value returns `404 model_not_found`. Omitted/empty defaults to `tinyasr` |
 | `language`        | no       | ISO code override, e.g. `zh`; when omitted the language is detected with `tinylid` |
 | `response_format` | no       | `json` (default), `text`, or `verbose_json` |
 
@@ -34,7 +34,8 @@ Responses (OpenAI-style):
 
 Errors use the OpenAI shape: `{"error":{"message","type"}}` with a suitable
 status (`400 invalid_request_error` for missing `file`, undecodable audio, or
-an unsupported language; `500 server_error` for internal failures).
+an unsupported language; `404 model_not_found` for an unknown `model`;
+`500 server_error` for internal failures).
 
 ```bash
 curl -F file=@sample.wav -F model=tinyasr -F language=zh \
