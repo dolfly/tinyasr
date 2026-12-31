@@ -1,0 +1,18 @@
+tinyasr-server
+Copyright (c) 2026 dolfly
+
+This service links the tinyasr speech-recognition library:
+
+  tinyasr — on-device speech recognition
+  https://github.com/dkaraush/tinyasr
+  Copyright (c) dkaraush and contributors
+  Licensed under the Apache License, Version 2.0
+
+tinyasr is distributed under the Apache License 2.0. A copy of its license is
+included at third_party/tinyasr/LICENSE, and its source header files are
+vendored at third_party/tinyasr/ (tinyasr.h, tinylid.h) for FFI reference.
+The model files (zh.tzf, silero_vad.onnx, tinylid.bin) are downloaded from the
+tinyasr repository at image build time and remain under their original terms.
+
+This service's own code is licensed under the Apache License, Version 2.0
+(see LICENSE), matching the tinyasr library it wraps.
